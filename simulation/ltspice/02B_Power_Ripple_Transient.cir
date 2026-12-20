@@ -1,0 +1,51 @@
+* TB02B: Transient Power Ripple (100 mVpp 100 kHz Charger Ripple + IR/White LED Load Steps)
+.include WM2_v21_Models.lib
+
+Vbus N_in 0 SINE(5.00 0.050 100k)
+RF1 N_in V_FUSED 0.85
+D1 0 V_FUSED SMAJ5V0
+XL2 V_FUSED P5V BLM21PG601
+C14 P5V 0 8u Rser=0.010 Lser=0.8n
+C13 P5V 0 100n Rser=0.020 Lser=0.6n
+
+XU5 P5V P3V3 0 ME6231A33PG
+C15 P3V3 0 8u Rser=0.010 Lser=0.8n
+C6  P3V3 0 100n Rser=0.020
+C3  P3V3 0 100n Rser=0.020
+Rbase33 P3V3 0 550
+
+* PH3.3V isolated analog rail
+XL1 P3V3 PH3V3 BLM21PG601
+C9  PH3V3 0 8u Rser=0.010
+C8  PH3V3 0 2u Rser=0.015
+C7  PH3V3 0 200n Rser=0.020
+XREF PH3V3 VREF25 0 REF3025_M
+C12 VREF25 0 1u Rser=0.015
+RloadPH PH3V3 0 3.3k
+
+* Actual Q1 (IRLED on 3.3V) turning on at t=200us, off at t=600us
+Vled_en LED_EN 0 PULSE(0 3.3 200u 50n 50n 400u 2m)
+R3 LED_EN B1 2.2k
+R4 B1 0 100k
+Q1 LED_K B1 0 MMBT3904_Q
+R2 P3V3 LED_A 150
+D_IR LED_A LED_K SFH4550_D
+
+* Actual Q2 (WHITELED on +5V) turning on at t=800us, off at t=1.2ms
+Vwht_en WHITE_EN 0 PULSE(0 3.3 800u 50n 50n 400u 2m)
+R12 WHITE_EN B2 2.2k
+R13 B2 0 100k
+Q2 WHITE_K B2 0 MMBT3904_Q
+R11 P5V WHITE_A 150
+D_WHT WHITE_A WHITE_K WLED_5MM
+
+.tran 0 1.5m 0 200n
+.meas tran V5_Rip_Idle PP V(P5V) FROM 50u TO 190u
+.meas tran V33_Rip_Idle PP V(P3V3) FROM 50u TO 190u
+.meas tran PH33_Rip_Idle PP V(PH3V3) FROM 50u TO 190u
+.meas tran VREF_Rip_Idle PP V(VREF25) FROM 50u TO 190u
+.meas tran V33_Droop_IRLED PP V(P3V3) FROM 195u TO 350u
+.meas tran PH33_Droop_IRLED PP V(PH3V3) FROM 195u TO 350u
+.meas tran V33_During_WHT PP V(P3V3) FROM 795u TO 950u
+.meas tran V5_Droop_WHT PP V(P5V) FROM 795u TO 950u
+.end

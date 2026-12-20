@@ -1,0 +1,33 @@
+* TB04A: Optical TIAs (Real Microchip MCP6001 Model + BPW34) -- AC Bandwidth & Peaking
+.include MCP6001.txt
+.include WM2_v21_Models.lib
+.loadbias MCP6001_op.bias
+
+Vdd P3V3 0 3.30
+C3 P3V3 0 100n
+R5 P3V3 BIAS 10k
+R6 BIAS 0 1k
+C2 BIAS 0 1u
+
+* --- Scatter TIA (R7 = 330 kOhm || C4 = 100 pF, 330 mV/uA) ---
+XU3A BIAS SCAT_SUM P3V3 0 SCAT MCP6001
+D_pd1 0 SCAT_SUM BPW34_J
+I_scat_ac SCAT_SUM 0 DC 20n AC 1u
+R7 SCAT_SUM SCAT 330k
+C4 SCAT_SUM SCAT 100p
+
+* --- Transmission TIA (R8 = 10 kOhm || C5 = 1 nF, 10 mV/uA) ---
+XU3B BIAS THRU_SUM P3V3 0 THRU MCP6001
+D_pd2 0 THRU_SUM BPW34_J
+I_thru_ac THRU_SUM 0 DC 20n AC 1u
+R8 THRU_SUM THRU 10k
+C5 THRU_SUM THRU 1n
+
+.ac dec 100 10 1Meg
+.meas ac SCAT_Gain_DC   FIND mag(V(SCAT)) AT 10
+.meas ac SCAT_Peak      MAX  mag(V(SCAT))
+.meas ac SCAT_fc_3dB    WHEN mag(V(SCAT))=0.7071*SCAT_Gain_DC
+.meas ac THRU_Gain_DC   FIND mag(V(THRU)) AT 10
+.meas ac THRU_Peak      MAX  mag(V(THRU))
+.meas ac THRU_fc_3dB    WHEN mag(V(THRU))=0.7071*THRU_Gain_DC
+.end

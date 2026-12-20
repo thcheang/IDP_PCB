@@ -1,0 +1,45 @@
+* TB02A: Power Rail AC Ripple Attenuation / PSRR (10 Hz to 100 MHz)
+* Compares Rev 2.1 stock (L1 ferrite bead) vs optional RC filter (10 Ohm) on PH3.3V
+.include WM2_v21_Models.lib
+
+Vbus N_in 0 DC 5.0 AC 1
+RF1 N_in V_FUSED 0.85
+D1 0 V_FUSED SMAJ5V0
+XL2 V_FUSED P5V BLM21PG601
+C14 P5V 0 8u Rser=0.010 Lser=0.8n
+C13 P5V 0 100n Rser=0.020 Lser=0.6n
+Rload5 P5V 0 385
+
+XU5 P5V P3V3 0 ME6231A33PG
+C15 P3V3 0 8u Rser=0.010 Lser=0.8n
+C6  P3V3 0 100n Rser=0.020 Lser=0.6n
+C3  P3V3 0 100n Rser=0.020 Lser=0.6n
+Rload33 P3V3 0 183
+
+* Stock Rev 2.1 PH3.3V (via L1 BLM21PG601SN1D)
+XL1 P3V3 PH3V3 BLM21PG601
+C9  PH3V3 0 8u Rser=0.010 Lser=0.8n
+C8  PH3V3 0 1u Rser=0.015 Lser=0.6n
+C11 PH3V3 0 1u Rser=0.015 Lser=0.6n
+C7  PH3V3 0 100n Rser=0.020 Lser=0.6n
+C10 PH3V3 0 100n Rser=0.020 Lser=0.6n
+XREF PH3V3 VREF25 0 REF3025_M
+C12 VREF25 0 1u Rser=0.015 Lser=0.6n
+RloadPH PH3V3 0 3.3k
+
+* Optional comparison: PH3.3V with 10 Ohm RC instead of L1 ferrite
+R_rc P3V3 PH3V3_RC 10
+C9_rc PH3V3_RC 0 10u Rser=0.010 Lser=0.8n
+C7_rc PH3V3_RC 0 200n Rser=0.020 Lser=0.6n
+Rload_rc PH3V3_RC 0 3.3k
+
+.ac dec 80 10 100Meg
+.meas ac Atten_P5V_100kHz FIND mag(V(P5V)) AT 100k
+.meas ac Atten_3V3_1kHz   FIND mag(V(P3V3)) AT 1k
+.meas ac Atten_3V3_100kHz FIND mag(V(P3V3)) AT 100k
+.meas ac Atten_3V3_10MHz  FIND mag(V(P3V3)) AT 10Meg
+.meas ac Atten_PH_100kHz  FIND mag(V(PH3V3)) AT 100k
+.meas ac Atten_PH_10MHz   FIND mag(V(PH3V3)) AT 10Meg
+.meas ac Atten_PHRC_100kHz FIND mag(V(PH3V3_RC)) AT 100k
+.meas ac Atten_VREF_100kHz FIND mag(V(VREF25)) AT 100k
+.end

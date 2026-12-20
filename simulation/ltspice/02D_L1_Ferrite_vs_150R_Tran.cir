@@ -1,0 +1,56 @@
+* TB02D: Startup Settling, DC Drop & IRLED Load-Step Ripple -- L1 Ferrite vs 150 Ohm
+.include WM2_v21_Models.lib
+
+* Power-up ramp (0->5V in 0.1ms) + 100 mVpp 100 kHz charger ripple after t=10ms + 12 mA IRLED step at t=12ms
+Vbus N_in 0 PWL(0 0 100u 5.0 20m 5.0)
+Vrip N_in N_rip SINE(0 0.050 100k 10m)
+RF1 N_rip V_FUSED 0.85
+D1 0 V_FUSED SMAJ5V0
+XL2 V_FUSED P5V BLM21PG601
+C14 P5V 0 8u Rser=0.010 Lser=0.8n
+C13 P5V 0 100n Rser=0.020 Lser=0.6n
+XU5 P5V P3V3 0 ME6231A33PG
+C15 P3V3 0 8u Rser=0.010 Lser=0.8n
+Rbase33 P3V3 0 550
+
+* 12 mA IRLED load step on 3.3V at t = 12 ms (duration 2 ms)
+Vled LED_EN 0 PULSE(0 3.3 12m 50n 50n 2m 10m)
+R3 LED_EN B1 2.2k
+R4 B1 0 100k
+Q1 LED_K B1 0 MMBT3904_Q
+R2 P3V3 LED_A 150
+D_IR LED_A LED_K SFH4550_D
+
+* Branch 1: Stock L1 = BLM21PG601SN1D Ferrite Bead (~145 uA total: REF3025 42uA + LMP91200 50uA + margin 50uA)
+XL1_fb P3V3 PH_FB BLM21PG601
+C9_fb  PH_FB 0 8u Rser=0.010
+C8_fb  PH_FB 0 2u Rser=0.015
+C7_fb  PH_FB 0 200n Rser=0.020
+XREF_fb PH_FB VREF_FB 0 REF3025_M
+C12_fb VREF_FB 0 1u Rser=0.015
+Rload_fb PH_FB 0 33k
+
+* Branch 2: L1 = 150 Ohm 0805 RC
+R150 P3V3 PH_150R 150
+C9_150  PH_150R 0 8u Rser=0.010
+C8_150  PH_150R 0 2u Rser=0.015
+C7_150  PH_150R 0 200n Rser=0.020
+XREF_150 PH_150R VREF_150 0 REF3025_M
+C12_150 VREF_150 0 1u Rser=0.015
+Rload_150 PH_150R 0 33k
+
+.tran 0 15m 0 2u
+.meas tran DC_P3V3    FIND V(P3V3)    AT 9.5m
+.meas tran DC_PH_FB   FIND V(PH_FB)   AT 9.5m
+.meas tran DC_PH_150R FIND V(PH_150R) AT 9.5m
+.meas tran DC_VREF_FB FIND V(VREF_FB) AT 9.5m
+.meas tran DC_VREF_150 FIND V(VREF_150) AT 9.5m
+.meas tran T99_PH_FB   WHEN V(PH_FB)=0.99*DC_PH_FB
+.meas tran T99_PH_150R WHEN V(PH_150R)=0.99*DC_PH_150R
+.meas tran Rip100k_3V3   PP V(P3V3)    FROM 10.5m TO 11.8m
+.meas tran Rip100k_FB    PP V(PH_FB)   FROM 10.5m TO 11.8m
+.meas tran Rip100k_150R  PP V(PH_150R) FROM 10.5m TO 11.8m
+.meas tran StepIR_3V3    PP V(P3V3)    FROM 11.95m TO 13.5m
+.meas tran StepIR_FB     PP V(PH_FB)   FROM 11.95m TO 13.5m
+.meas tran StepIR_150R   PP V(PH_150R) FROM 11.95m TO 13.5m
+.end

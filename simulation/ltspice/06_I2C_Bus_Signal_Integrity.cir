@@ -1,0 +1,36 @@
+* TB06: Shared 100 kHz I2C Bus Rise Time (30%-70%) & VOL Budget
+* Board R9/R10 = 4.7 kOhm; sweep C_bus = 50p / 150p / 250p / 400p and R_ext = 1G (none) / 4.7k / 2.2k
+.param CBUS=150p
+.step param CBUS list 50p 150p 250p 400p
+
+V33 P3V3 0 3.30
+* Open-drain driver switching at 100 kHz (5 us low, 5 us high), Ron = 50 Ohm
+Vdrv DRV 0 PULSE(0 3.3 2u 10n 10n 5u 10u)
+.model OD_SW SW(Ron=50 Roff=100Meg Vt=1.65 Vh=0.1)
+
+* Case 1: Board-only 4.7 kOhm pull-up (no extra breakout pull-ups)
+Rpu_4k7 P3V3 SDA_4K7 4.7k
+S1 SDA_4K7 0 DRV 0 OD_SW
+C1 SDA_4K7 0 {CBUS}
+
+* Case 2: Board 4.7 kOhm || External 4.7 kOhm (R_eff = 2.35 kOhm)
+Rpu_2k35 P3V3 SDA_2K35 2.35k
+S2 SDA_2K35 0 DRV 0 OD_SW
+C2 SDA_2K35 0 {CBUS}
+
+* Case 3: Board 4.7 kOhm || Two 4.7 kOhm breakouts + MCU (R_eff = 1.18 kOhm, near 3mA limit)
+Rpu_1k18 P3V3 SDA_1K18 1.18k
+S3 SDA_1K18 0 DRV 0 OD_SW
+C3 SDA_1K18 0 {CBUS}
+
+.tran 0 25u 0 2n
+.meas tran tr_4k7  TRIG V(SDA_4K7)  VAL=0.99 RISE=1 TARG V(SDA_4K7)  VAL=2.31 RISE=1
+.meas tran VOL_4k7 FIND V(SDA_4K7)  AT 5u
+.meas tran IOL_4k7 FIND I(Rpu_4k7)  AT 5u
+.meas tran tr_2k35  TRIG V(SDA_2K35) VAL=0.99 RISE=1 TARG V(SDA_2K35) VAL=2.31 RISE=1
+.meas tran VOL_2k35 FIND V(SDA_2K35) AT 5u
+.meas tran IOL_2k35 FIND I(Rpu_2k35) AT 5u
+.meas tran tr_1k18  TRIG V(SDA_1K18) VAL=0.99 RISE=1 TARG V(SDA_1K18) VAL=2.31 RISE=1
+.meas tran VOL_1k18 FIND V(SDA_1K18) AT 5u
+.meas tran IOL_1k18 FIND I(Rpu_1k18) AT 5u
+.end

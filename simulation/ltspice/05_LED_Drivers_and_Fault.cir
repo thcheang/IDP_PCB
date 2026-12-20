@@ -1,0 +1,41 @@
+* TB05: IR & White LED NPN Drivers (Q1/Q2 MMBT3904) + Short-Circuit Fault Check
+.include WM2_v21_Models.lib
+
+V33 P3V3 0 3.30
+V5  P5V  0 5.00
+
+* --- Q1: 860 nm IR LED (SFH 4550 on 3.3V via R2 = 150 Ohm) ---
+Vled_en LED_EN 0 PULSE(0 3.3 50u 20n 20n 300u 1m)
+R3 LED_EN B1 2.2k
+R4 B1 0 100k
+Q1 LED_K B1 0 MMBT3904_Q
+R2 P3V3 LED_A 150
+D_IR LED_A LED_K SFH4550_D
+
+* --- Q2: High-CRI White LED (on +5V via R11 = 150 Ohm) ---
+Vwht_en WHITE_EN 0 PULSE(0 3.3 450u 20n 20n 300u 1m)
+R12 WHITE_EN B2 2.2k
+R13 B2 0 100k
+Q2 WHITE_K B2 0 MMBT3904_Q
+R11 P5V WHITE_A 150
+D_WHT WHITE_A WHITE_K WLED_5MM
+
+* --- Fault Case: Off-board WHITELED leads shorted together while WHITE_EN = HIGH ---
+R12_f WHITE_EN B2_f 2.2k
+R13_f B2_f 0 100k
+Q2_f WHITE_Kf B2_f 0 MMBT3904_Q
+R11_f P5V WHITE_Kf 150
+
+.tran 0 900u 0 50n
+.meas tran I_IR_On    FIND I(R2) AT 200u
+.meas tran I_IR_Base  FIND I(R3) AT 200u
+.meas tran Vce_Q1_Sat FIND V(LED_K) AT 200u
+.meas tran P_R2_On    FIND V(P3V3,LED_A)*I(R2) AT 200u
+.meas tran I_IR_Off   FIND I(R2) AT 20u
+.meas tran I_WHT_On   FIND I(R11) AT 600u
+.meas tran I_WHT_Base FIND I(R12) AT 600u
+.meas tran Vce_Q2_Sat FIND V(WHITE_K) AT 600u
+.meas tran P_R11_Norm FIND V(P5V,WHITE_A)*I(R11) AT 600u
+.meas tran I_WHT_Short FIND I(R11_f) AT 600u
+.meas tran P_R11_Short FIND V(P5V,WHITE_Kf)*I(R11_f) AT 600u
+.end

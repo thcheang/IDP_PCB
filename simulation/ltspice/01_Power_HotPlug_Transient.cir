@@ -1,0 +1,63 @@
+* TB01: Version 2.1 USB-C Hot-Plug Inrush, Overshoot & Surge Clamp
+* Exact Rev 2.1: USB1 -> F1(NANOSMDC035F-2) -> D1(SMAJ5.0A) -> L2(BLM21PG601) -> C14(10uF->8uF eff) + C13(100nF) -> U5(ME6231A33PG) -> C15(8uF eff)
+.include WM2_v21_Models.lib
+
+* --- Case A: Fast 50 ns USB-C Hot-Plug (Stepped F1 resistance 0.45 / 0.90 / 1.35 Ohm) ---
+.param RF1=0.45
+.step param RF1 list 0.45 0.90 1.35
+
+Vbus_fast N_src 0 PULSE(0 5.15 2u 50n 50n 400u 1m)
+Lcable N_src VBUS_PIN 1.5u Rser=0.15
+RF1_a VBUS_PIN V_FUSED {RF1}
+D1_a 0 V_FUSED SMAJ5V0
+XL2_a V_FUSED P5V BLM21PG601
+C14_a P5V 0 8u Rser=0.010 Lser=0.8n
+C13_a P5V 0 100n Rser=0.020 Lser=0.6n
+XU5_a P5V P3V3 0 ME6231A33PG
+C15_a P3V3 0 8u Rser=0.010 Lser=0.8n
+XL1_a P3V3 PH3V3 BLM21PG601
+C9_a PH3V3 0 8u Rser=0.010
+C8_a PH3V3 0 2u Rser=0.015
+C7_a PH3V3 0 200n Rser=0.020
+* Realistic active board load: ~18 mA on 3.3V (ICs + IRLED + TMP + AS7343) + ~13 mA on +5V (WHITELED)
+Rload33 P3V3 0 183
+Rload5  P5V  0 385
+RloadPH PH3V3 0 3.3k
+
+* --- Case B: Realistic 1 ms USB Charger Soft Ramp (at RF1 = 0.45 Ohm min) ---
+Vbus_ramp N_rsrc 0 PULSE(0 5.15 2u 1m 50n 3m 5m)
+Lcable_r N_rsrc VBUS_R 1.5u Rser=0.15
+RF1_r VBUS_R V_FUSED_R 0.45
+D1_r 0 V_FUSED_R SMAJ5V0
+XL2_r V_FUSED_R P5V_R BLM21PG601
+C14_r P5V_R 0 8u Rser=0.010
+C13_r P5V_R 0 100n Rser=0.020
+XU5_r P5V_R P3V3_R 0 ME6231A33PG
+C15_r P3V3_R 0 8u Rser=0.010
+Rload33_r P3V3_R 0 183
+Rload5_r P5V_R 0 385
+
+* --- Case C: 15 V / 10 A Inductive Overvoltage Surge Pulse (50 us) ---
+Vsurge N_ssrc 0 PULSE(5.0 15.0 50u 1u 5u 50u 1m)
+Rsrc_s N_ssrc VBUS_S 0.8
+RF1_s VBUS_S V_FUSED_S 0.45
+D1_s 0 V_FUSED_S SMAJ5V0
+XL2_s V_FUSED_S P5V_S BLM21PG601
+C14_s P5V_S 0 8u Rser=0.010
+C13_s P5V_S 0 100n Rser=0.020
+XU5_s P5V_S P3V3_S 0 ME6231A33PG
+C15_s P3V3_S 0 8u Rser=0.010
+Rload33_s P3V3_S 0 183
+
+.tran 0 1.2m 0 100n
+.meas tran V5_HotPlug_Peak MAX V(P5V) FROM 0 TO 200u
+.meas tran V5_HotPlug_Steady FIND V(P5V) AT 180u
+.meas tran V33_HotPlug_Peak MAX V(P3V3) FROM 0 TO 200u
+.meas tran V33_HotPlug_Steady FIND V(P3V3) AT 180u
+.meas tran I_USB_HotPlug_Peak MAX -I(Vbus_fast) FROM 0 TO 200u
+.meas tran I_USB_1msRamp_Peak MAX -I(Vbus_ramp) FROM 0 TO 1.1m
+.meas tran V5_1msRamp_Peak MAX V(P5V_R) FROM 0 TO 1.1m
+.meas tran V5_Surge15V_Clamp MAX V(P5V_S) FROM 40u TO 150u
+.meas tran I_TVS_Surge_Peak MAX -I(D1_s) FROM 40u TO 150u
+.meas tran V33_During_Surge MAX V(P3V3_S) FROM 40u TO 150u
+.end

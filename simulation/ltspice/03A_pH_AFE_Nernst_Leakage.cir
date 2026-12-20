@@ -1,0 +1,41 @@
+* TB03: pH Analog Front-End (SEN0169 -> LMP91200 -> R1/C1 -> PH_ADC)
+* Simulates: (A) Nernst pH 0..14 at 0/25/60 C, (B) Guarded vs Unguarded 10 GOhm PCB leakage!
+.include WM2_v21_Models.lib
+
+Vdd PH3V3 0 3.30
+XREF PH3V3 VREF 0 REF3025_M
+C12 VREF 0 1u
+
+* Temperature parameter stepped 0, 25, 60 degC; pH swept 0 to 14 via DC sweep of Vph_val
+.param T_C=25
+.step param T_C list 0 25 60
+Vph_idx PH_VAL 0 7
+
+* --- Channel 1: GUARDED PCB (10 GOhm dirty/humid FR-4 surface leakage goes to GUARD!) ---
+XU2_g PH3V3 0 PH_IN_G GUARD_G VCM_G VREF VOCM_G VOUT_G LMP91200_M
+* Nernst glass electrode (SEN0169: E = (7 - pH) * 59.16mV * (T+273.15)/298.15, Rglass = 250 MOhm)
+Bnernst_g N_eg VCM_G V=(7 - V(PH_VAL))*0.05916*(T_C+273.15)/298.15
+Rglass_g N_eg PH_IN_G 250Meg
+* Humid FR-4 leakage (10 GOhm) intercepted by driven GUARD ring!
+Rleak_guarded PH_IN_G GUARD_G 10G
+R1_g VOUT_G PH_ADC_G 1k
+C1_g PH_ADC_G 0 100n
+
+* --- Channel 2: UNGUARDED PCB (same 10 GOhm FR-4 surface leakage goes to GND!) ---
+XU2_u PH3V3 0 PH_IN_U GUARD_U VCM_U VREF VOCM_U VOUT_U LMP91200_M
+Bnernst_u N_eu VCM_U V=(7 - V(PH_VAL))*0.05916*(T_C+273.15)/298.15
+Rglass_u N_eu PH_IN_U 250Meg
+Rleak_unguarded PH_IN_U 0 10G
+R1_u VOUT_U PH_ADC_U 1k
+C1_u PH_ADC_U 0 100n
+
+.dc Vph_idx 0 14 0.25
+.meas dc V_pH0  FIND V(PH_ADC_G) WHEN V(PH_VAL)=0
+.meas dc V_pH4  FIND V(PH_ADC_G) WHEN V(PH_VAL)=4
+.meas dc V_pH7  FIND V(PH_ADC_G) WHEN V(PH_VAL)=7
+.meas dc V_pH10 FIND V(PH_ADC_G) WHEN V(PH_VAL)=10
+.meas dc V_pH14 FIND V(PH_ADC_G) WHEN V(PH_VAL)=14
+.meas dc V_pH7_Unguarded FIND V(PH_ADC_U) WHEN V(PH_VAL)=7
+.meas dc Err_pH7_Guarded_mV   PARAM (V_pH7 - 1.250)*1000
+.meas dc Err_pH7_Unguarded_mV PARAM (V_pH7_Unguarded - 1.250)*1000
+.end

@@ -1,0 +1,39 @@
+* TB04B: Optical TIAs (Real Microchip MCP6001 Model + BPW34) -- Step Settling & Dark-to-Lit Transient
+.include MCP6001.txt
+.include WM2_v21_Models.lib
+
+Vdd P3V3 0 3.30
+C3 P3V3 0 100n
+R5 P3V3 BIAS 10k
+R6 BIAS 0 1k
+C2 BIAS 0 1u
+
+* Stimulus voltages (normalized 0 -> 1) drive behavioral photodiode currents (clean Source Stepping!)
+Vstep STEP 0 PULSE(0 1 0.5m 2u 2u 2.5m 6m)
+
+* Scatter TIA: Dark (20 nA) -> Lit step (5.0 uA -> +1.65 V swing -> ~1.95 V output)
+XU3A BIAS SCAT_SUM P3V3 0 SCAT MCP6001
+D_pd1 0 SCAT_SUM BPW34_J
+B_scat SCAT_SUM 0 I=20n + 5.0u*V(STEP)
+R7 SCAT_SUM SCAT 330k
+C4 SCAT_SUM SCAT 100p
+
+* Transmission TIA: Dark (20 nA) -> Lit step (180 uA -> +1.80 V swing -> ~2.10 V output)
+XU3B BIAS THRU_SUM P3V3 0 THRU MCP6001
+D_pd2 0 THRU_SUM BPW34_J
+B_thru THRU_SUM 0 I=20n + 180u*V(STEP)
+R8 THRU_SUM THRU 10k
+C5 THRU_SUM THRU 1n
+
+.tran 0 4m 0 1u
+.savebias MCP6001_op.bias time=0.4m
+.meas tran V_BIAS_DC FIND V(BIAS) AT 0.4m
+.meas tran SCAT_Dark FIND V(SCAT) AT 0.4m
+.meas tran SCAT_Lit  FIND V(SCAT) AT 2.5m
+.meas tran SCAT_Max  MAX  V(SCAT) FROM 0.5m TO 2.5m
+.meas tran SCAT_Tsettle_01pct WHEN V(SCAT)=SCAT_Dark+0.999*(SCAT_Lit-SCAT_Dark) TD=0.5m
+.meas tran THRU_Dark FIND V(THRU) AT 0.4m
+.meas tran THRU_Lit  FIND V(THRU) AT 2.5m
+.meas tran THRU_Max  MAX  V(THRU) FROM 0.5m TO 2.5m
+.meas tran THRU_Tsettle_01pct WHEN V(THRU)=THRU_Dark+0.999*(THRU_Lit-THRU_Dark) TD=0.5m
+.end

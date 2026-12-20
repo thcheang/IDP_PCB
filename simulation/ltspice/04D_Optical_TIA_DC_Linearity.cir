@@ -1,0 +1,30 @@
+* TB04D: Optical TIA Quasi-DC Linearity & Rail-to-Rail Clipping Sweep (Real Microchip MCP6001)
+.include MCP6001.txt
+.include WM2_v21_Models.lib
+
+Vdd P3V3 0 3.30
+C3 P3V3 0 100n
+R5 P3V3 BIAS 10k
+R6 BIAS 0 1k
+C2 BIAS 0 1u
+
+* Slow 100 ms ramp (V(NORM) 0 -> 1.0 V) sweeps SCAT 0..10 uA and THRU 0..330 uA quasi-statically
+Vnorm NORM 0 PWL(0 0 1m 0 101m 1.0)
+XU3A BIAS SCAT_SUM P3V3 0 SCAT MCP6001
+D_pd1 0 SCAT_SUM BPW34_J
+B_scat SCAT_SUM 0 I=20n + V(NORM)*10u
+R7 SCAT_SUM SCAT 330k
+C4 SCAT_SUM SCAT 100p
+
+XU3B BIAS THRU_SUM P3V3 0 THRU MCP6001
+D_pd2 0 THRU_SUM BPW34_J
+B_thru THRU_SUM 0 I=20n + V(NORM)*330u
+R8 THRU_SUM THRU 10k
+C5 THRU_SUM THRU 1n
+
+.tran 0 105m 0 50u
+.meas tran SCAT_I_at_2V8 FIND V(NORM)*10 WHEN V(SCAT)=2.80 TD=1m
+.meas tran SCAT_Vmax     MAX  V(SCAT) FROM 1m TO 105m
+.meas tran THRU_I_at_2V8 FIND V(NORM)*330 WHEN V(THRU)=2.80 TD=1m
+.meas tran THRU_Vmax     MAX  V(THRU) FROM 1m TO 105m
+.end

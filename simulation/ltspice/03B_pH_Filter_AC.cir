@@ -1,0 +1,18 @@
+* TB03B: pH Front-End AC Frequency Response (R1=1k, C1=100nF, Coax=100pF)
+.include WM2_v21_Models.lib
+
+Vdd PH3V3 0 3.30
+XREF PH3V3 VREF 0 REF3025_M
+XU2 PH3V3 0 PH_IN GUARD VCM VREF VOCM VOUT LMP91200_M
+Vac N_src VCM DC 0 AC 1
+Rglass N_src PH_IN 10Meg
+Ccoax PH_IN GUARD 100p
+R1 VOUT PH_ADC 1k
+C1 PH_ADC 0 100n
+
+.ac dec 60 1 1Meg
+.meas ac pH_DC_Gain FIND mag(V(PH_ADC)) AT 1
+.meas ac pH_fc_3dB WHEN mag(V(PH_ADC))=0.7071
+.meas ac pH_Atten_50Hz FIND mag(V(PH_ADC)) AT 50
+.meas ac pH_Atten_100kHz FIND mag(V(PH_ADC)) AT 100k
+.end

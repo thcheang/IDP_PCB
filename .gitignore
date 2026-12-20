@@ -1,0 +1,36 @@
+# Node / Web App build artifacts
+node_modules/
+web-test-guide/node_modules/
+web-test-guide/dist/
+web-test-guide/.vite/
+*.local
+
+# LTspice large binary waveforms & transient logs
+*.raw
+*.op.raw
+*.log.raw
+*.log
+*.fft
+*.bias
+
+# Blender backup files
+*.blend1
+*.blend2
+
+# KiCad local workspace state & backups
+*.kicad_prl
+*-backups/
+fp-info-cache
+
+# Internal fabrication / order metadata (never commit tokens/order IDs)
+*erp_parameter_file*.json
+*autocam_checks*.json
+*4te.json
+*_Y5.zip
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

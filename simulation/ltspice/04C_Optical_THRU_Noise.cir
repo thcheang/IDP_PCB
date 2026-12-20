@@ -1,0 +1,18 @@
+* TB04C_THRU: Transmission TIA Output Noise (1 Hz to 50 kHz, Real Microchip MCP6001)
+.include MCP6001.txt
+.include WM2_v21_Models.lib
+.loadbias MCP6001_op.bias
+
+Vdd P3V3 0 3.30
+C3 P3V3 0 100n
+R5 P3V3 BIAS 10k
+R6 BIAS 0 1k
+C2 BIAS 0 1u
+XU3B BIAS THRU_SUM P3V3 0 THRU MCP6001
+D_pd2 0 THRU_SUM BPW34_J
+I_thru THRU_SUM 0 DC 20n
+R8 THRU_SUM THRU 10k
+C5 THRU_SUM THRU 1n
+.noise V(THRU) I_thru dec 60 1 50k
+.meas noise THRU_Vnoise_RMS INTEG V(onoise)
+.end

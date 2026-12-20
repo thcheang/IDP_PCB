@@ -1,0 +1,83 @@
+* WM2 WaterSensor Rev 2.1 -- Datasheet-Anchored SPICE Model Library
+* Reference: SCH_Schematic1_2026-12-09.pdf
+* Note: MCP6002 uses official Microchip MCP6001.txt macromodel.
+
+* --- SMAJ5.0A Unidirectional TVS (VRWM=5.0V, VBR=6.7V typ @ 10mA, VC<=9.2V @ 43.5A) ---
+.model SMAJ5V0 D(Is=1u Rs=0.06 Bv=6.7 Ibv=10m Cjo=2500p M=0.33 Vj=0.7)
+
+* --- MMBT3904LT1G NPN Transistor (onsemi Gummel-Poon parameters) ---
+.model MMBT3904_Q NPN(Is=6.734f Xti=3 Eg=1.11 Vaf=74.03 Bf=300 Ne=1.259 Ise=6.734f Ikf=66.78m Xtb=1.5 Br=0.7371 Nc=2 Isc=0 Ikr=0 Rc=1 Cjc=3.638p Mjc=0.3085 Vjc=0.75 Fc=0.5 Cje=4.493p Mje=0.2593 Vje=0.75 Tr=239.5n Tf=301.2p Itf=0.4 Vtf=4 Xtf=2 Rb=10)
+
+* --- SFH 4550 860 nm IR LED (Vf ~ 1.45 V @ 12 mA) ---
+.model SFH4550_D D(Is=1.2f N=1.78 Rs=2.5 Cjo=25p)
+
+* --- High-CRI 5mm White LED (Vf ~ 3.00 V @ 13 mA) ---
+.model WLED_5MM D(Is=1e-22 N=2.45 Rs=4.0 Cjo=30p)
+
+* --- Vishay BPW34 Silicon PIN Photodiode Junction (Cjo=70pF @ 0V, ~48pF @ 0.3V) ---
+.model BPW34_J D(Is=0.4n N=1.2 Rs=2 Cjo=70p Vj=0.65 M=0.5)
+
+* --- Murata BLM21PG601SN1D Ferrite Bead (600 Ohm @ 100 MHz, 0.14 Ohm DCR) ---
+.subckt BLM21PG601 P1 P2
+Rdc P1 N1 0.14
+Lfb N1 P2 0.95u
+Rpar N1 P2 600
+Cpar N1 P2 1.2p
+.ends BLM21PG601
+
+* --- MicrOne ME6231A33PG 3.3V LDO (Datasheet behavioral model: 3.30V, 500mA, 18V max, ~55dB PSRR @ 1kHz, 10kHz pole) ---
+* Supports DC, AC (PSRR), and Transient (startup + load step)
+.subckt ME6231A33PG IN OUT GND
+* Quiescent current (60 uA)
+Riq IN GND 83k
+* Soft-start / input-tracked ideal 3.30V core with dropout (~100mV @ 100mA)
+Bcore N_core GND V=limit(V(IN,GND)-0.12, 0, 3.30)
+* Frequency-dependent PSRR feedthrough network (AC-coupled so DC stays 3.300V exact):
+* Low-freq PSRR ~ -55 dB (18 / 10k = 1.8e-3), rises +20 dB/dec from 10 kHz to -16 dB at MHz
+Cdc_ps IN N_ac 10m
+Rps1 N_ac N_ps 10k
+Cps1 N_ac N_ps 1.59n
+Rps2 N_ps GND 18
+* Combine regulated DC + AC ripple feedthrough
+Ereg N_reg GND VALUE={V(N_core,GND) + V(N_ps,GND)}
+* Output impedance (0.08 Ohm DC + 10 nH loop inductance) & current sense for energy conservation
+Rout N_reg N_o1 0.08
+Lout N_o1 N_o2 10n
+Vsens N_o2 OUT 0
+* Reflect load current back to IN pin
+Bin IN GND I=max(I(Vsens), 0)
+.ends ME6231A33PG
+
+* --- TI REF3025 2.500V Precision Reference (42 uA Iq, 0.1 Ohm Zout, ~65 dB PSRR) ---
+.subckt REF3025_M IN OUT GND
+Riq IN GND 78k
+Bref N1 GND V=limit(V(IN,GND)-0.05, 0, 2.500)
+Cdc_r IN N_rac 10m
+Rps1 N_rac Nps 10k
+Cps1 N_rac Nps 1.59n
+Rps2 Nps GND 5.6
+Eout N2 GND VALUE={V(N1,GND) + V(Nps,GND)}
+Rout N2 OUT 0.1
+.ends REF3025_M
+
+* --- TI LMP91200 pH AFE Behavioral Model (INP > 10T Ohm, Ib=100fA typ, VCM=VREF/2, Guard Buffer) ---
+.subckt LMP91200_M VDD GND INP GUARD VCM VREF VOCM VOUT
+Riq VDD GND 66k
+* Input bias current & ultra-high input impedance
+Ibias INP GND 100f
+Rin INP GND 100T
+Cin INP GND 5p
+* VCM = VREF / 2 (buffered 1.250V reference for pH electrode shell & VOCM)
+Evcm Nvcm GND VALUE={0.5*V(VREF,GND)}
+Rvcm Nvcm VCM 10
+Rvocm Nvcm VOCM 10
+* High-Z Unity-Gain pH Signal Buffer (GBW ~ 100 kHz, rail-limited)
+Ebuf Nbuf GND VALUE={limit(V(INP,GND), 0.05, max(V(VDD,GND)-0.05, 0.1))}
+Rbw Nbuf Nbw 1k
+Cbw Nbw GND 1.59n
+Eout Nout GND Nbw GND 1
+Rout Nout VOUT 50
+* Driven GUARD Unity-Gain Buffer
+Eg Ngrd GND Nbw GND 1
+Rg Ngrd GUARD 50
+.ends LMP91200_M
